@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BlockchainEcosystem DApp</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+  <script>
+    // Fallback: if ethers not loaded, try unpkg
+    window.addEventListener('load', function() {
+      if (typeof ethers === 'undefined') {
+        var s = document.createElement('script');
+        s.src = 'https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js';
+        document.head.appendChild(s);
+      }
+    });
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f0f1a; color: #e0e0ff; min-height: 100vh; }
+
+    /* NAV */
+    nav {
+      background: #1a1a2e;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px solid #2a2a4a;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      font-size: 18px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      white-space: nowrap;
+    }
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+    .nav-tab {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      background: transparent;
+      color: #888;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .nav-tab.active, .nav-tab:hover { background: #7c3aed; color: white; }
+    .connect-btn {
+      padding: 9px 18px;
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .wallet-info {
+      font-size: 12px;
+      color: #06b6d4;
+      background: #1e2a3a;
+      padding: 7px 14px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    /* PAGES */
+    .page { display: none; padding: 20px 16px; max-width: 900px; margin: 0 auto; }
+    .page.active { display: block; }
+
+    /* CARDS */
+    .card {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card h2 { font-size: 18px; margin-bottom: 16px; color: #a78bfa; }
+    .card h3 { font-size: 15px; margin-bottom: 10px; color: #7c3aed; }
+
+    /* INPUTS */
+    input, select {
+      width: 100%;
+      padding: 11px 14px;
+      background: #0f0f1a;
+      border: 1px solid #2a2a4a;
+      border-radius: 10px;
+      color: #e0e0ff;
+      font-size: 15px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: #7c3aed; }
+    select option { background: #1a1a2e; }
+
+    /* BUTTONS */
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: linear-gradient(90deg, #7c3aed, #06b6d4); color: white; }
+    .btn-secondary { background: #2a2a4a; color: #a78bfa; }
+    .btn-sm { width: auto; padding: 8px 18px; font-size: 13px; border-radius: 8px; }
+
+    /* INFO BOXES */
+    .info-box {
+      background: #0f0f1a;
+      border: 1px solid #2a2a4a;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid #1a1a2e;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .label { color: #888; flex-shrink: 0; }
+    .value { color: #06b6d4; font-weight: 600; word-break: break-all; text-align: right; }
+
+    /* NFT GRID */
+    .nft-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+    }
+    .nft-card {
+      background: #0f0f1a;
+      border: 1px solid #2a2a4a;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+    .nft-card:hover { border-color: #7c3aed; }
+    .nft-img {
+      width: 100%;
+      height: 130px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #7c3aed33, #06b6d433);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .nft-name { font-weight: 700; margin-bottom: 6px; font-size: 13px; }
+    .nft-trait { font-size: 11px; color: #888; margin-bottom: 4px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 700;
+      margin: 2px;
+    }
+    .badge-legendary { background: #ffd70033; color: #ffd700; }
+    .badge-epic      { background: #9b59b633; color: #9b59b6; }
+    .badge-rare      { background: #3498db33; color: #3498db; }
+    .badge-common    { background: #2ecc7133; color: #2ecc71; }
+    .badge-fire  { background: #e74c3c33; color: #e74c3c; }
+    .badge-water { background: #3498db33; color: #3498db; }
+    .badge-earth { background: #27ae6033; color: #27ae60; }
+    .badge-air   { background: #95a5a633; color: #95a5a6; }
+
+    /* TIMER */
+    .timer { font-size: 36px; font-weight: 700; color: #06b6d4; text-align: center; padding: 16px; }
+
+    /* STATUS */
+    .status { padding: 12px 16px; border-radius: 8px; margin-top: 12px; font-size: 13px; display: none; word-break: break-word; }
+    .status.success { background: #06b6d422; border: 1px solid #06b6d4; color: #06b6d4; display: block; }
+    .status.error   { background: #ef444422; border: 1px solid #ef4444; color: #ef4444; display: block; }
+    .status.loading { background: #7c3aed22; border: 1px solid #7c3aed; color: #a78bfa; display: block; }
+
+    /* POOL GRID */
+    .pool-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .pool-item {
+      background: #0f0f1a;
+      border: 1px solid #2a2a4a;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .pool-name { font-size: 12px; font-weight: 700; color: #a78bfa; margin-bottom: 6px; }
+    .pool-reserve { font-size: 11px; color: #888; }
+
+    .divider { border: none; border-top: 1px solid #2a2a4a; margin: 18px 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* ── RESPONSIVE BREAKPOINTS ─────────────────────────── */
+
+    /* Tablet: 768px */
+    @media (max-width: 768px) {
+      nav { padding: 10px 14px; }
+      .logo { font-size: 16px; }
+      .nav-tab { padding: 6px 10px; font-size: 12px; }
+      .page { padding: 16px 12px; }
+      .card { padding: 16px; }
+      .pool-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .pool-name { font-size: 11px; }
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .nft-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+      .timer { font-size: 28px; }
+    }
+
+    /* Mobile: 480px */
+    @media (max-width: 480px) {
+      nav { flex-direction: column; align-items: stretch; padding: 10px 12px; gap: 8px; }
+      .logo { text-align: center; font-size: 17px; }
+      .nav-tabs { justify-content: center; }
+      .nav-tab { padding: 6px 10px; font-size: 11px; }
+      #walletArea { display: flex; justify-content: center; }
+      .connect-btn { width: 100%; text-align: center; }
+      .wallet-info { text-align: center; }
+      .page { padding: 12px 10px; }
+      .card { padding: 14px; border-radius: 12px; }
+      .card h2 { font-size: 16px; }
+      .card h3 { font-size: 14px; }
+      .pool-grid { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .nft-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .nft-img { height: 110px; }
+      .timer { font-size: 32px; }
+      .btn { font-size: 14px; padding: 12px; }
+      input, select { font-size: 14px; padding: 10px 12px; }
+      .info-box { padding: 12px; }
+      .info-row { flex-direction: column; align-items: flex-start; gap: 2px; }
+      .value { text-align: left; }
+    }
+
+    /* Very small: 360px */
+    @media (max-width: 360px) {
+      .nav-tab { padding: 5px 8px; font-size: 10px; }
+      .nft-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .nft-img { height: 90px; font-size: 32px; }
+      .nft-name { font-size: 11px; }
+      .timer { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">⛓ BlockchainEcosystem</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('faucet')">🚰 Faucet</button>
+    <button class="nav-tab" onclick="showPage('dex')">🔄 DEX</button>
+    <button class="nav-tab" onclick="showPage('nft')">🎨 NFT Market</button>
+    <button class="nav-tab" onclick="showPage('portfolio')">💼 Portfolio</button>
+  </div>
+  <div id="walletArea">
+    <button class="connect-btn" onclick="connectWallet()">Connect MetaMask</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PAGE 1: FAUCET                                        -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="page-faucet" class="page active">
+  <div class="card">
+    <h2>🚰 Token Faucet</h2>
+    <p style="color:#888; margin-bottom:20px;">Claim 100 PLAT tokens every 24 hours for free!</p>
+
+    <div class="info-box">
+      <div class="info-row"><span class="label">Your PLAT Balance</span><span class="value" id="faucet-balance">-</span></div>
+      <div class="info-row"><span class="label">Total Claimed</span><span class="value" id="faucet-total-claimed">-</span></div>
+      <div class="info-row"><span class="label">Claim Amount</span><span class="value">100 PLAT</span></div>
+      <div class="info-row"><span class="label">Cooldown</span><span class="value">24 Hours</span></div>
+    </div>
+
+    <div class="timer" id="faucet-timer">--:--:--</div>
+    <p style="text-align:center; color:#888; font-size:13px; margin-bottom:16px;" id="faucet-timer-label">Connect wallet to check</p>
+
+    <button class="btn btn-primary" onclick="claimTokens()" id="claim-btn">🎁 Claim 100 PLAT</button>
+    <div class="status" id="faucet-status"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PAGE 2: DEX                                           -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="page-dex" class="page">
+  <div class="card">
+    <h2>🔄 Multi-Token DEX</h2>
+
+    <!-- Pool Reserves -->
+    <h3>📊 Pool Reserves</h3>
+    <div class="pool-grid">
+      <div class="pool-item">
+        <div class="pool-name">PLAT ↔ TUSD</div>
+        <div class="pool-reserve" id="pool0-r0">PLAT: -</div>
+        <div class="pool-reserve" id="pool0-r1">TUSD: -</div>
+      </div>
+      <div class="pool-item">
+        <div class="pool-name">PLAT ↔ TBTC</div>
+        <div class="pool-reserve" id="pool1-r0">PLAT: -</div>
+        <div class="pool-reserve" id="pool1-r1">TBTC: -</div>
+      </div>
+      <div class="pool-item">
+        <div class="pool-name">TUSD ↔ TBTC</div>
+        <div class="pool-reserve" id="pool2-r0">TUSD: -</div>
+        <div class="pool-reserve" id="pool2-r1">TBTC: -</div>
+      </div>
+    </div>
+    <button class="btn btn-secondary" style="margin-bottom:20px;" onclick="loadPools()">🔃 Refresh Pools</button>
+
+    <hr class="divider"/>
+
+    <!-- Swap -->
+    <h3>💱 Swap Tokens</h3>
+    <select id="dex-pool" onchange="updateSwapLabels()">
+      <option value="0-0">PLAT → TUSD (Pool 0)</option>
+      <option value="0-1">TUSD → PLAT (Pool 0)</option>
+      <option value="1-0">PLAT → TBTC (Pool 1)</option>
+      <option value="1-1">TBTC → PLAT (Pool 1)</option>
+      <option value="2-0">TUSD → TBTC (Pool 2)</option>
+      <option value="2-1">TBTC → TUSD (Pool 2)</option>
+    </select>
+
+    <input type="number" id="dex-amount-in" placeholder="Amount to swap" oninput="previewSwap()"/>
+
+    <div class="info-box" style="margin-bottom:12px;">
+      <div class="info-row"><span class="label">You Pay</span><span class="value" id="dex-pay-label">-</span></div>
+      <div class="info-row"><span class="label">You Receive (est.)</span><span class="value" id="dex-receive-label">-</span></div>
+      <div class="info-row"><span class="label">Current Price</span><span class="value" id="dex-price-label">-</span></div>
+    </div>
+
+    <button class="btn btn-primary" onclick="doSwap()">🔄 Swap</button>
+    <div class="status" id="dex-status"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PAGE 3: NFT MARKETPLACE                               -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="page-nft" class="page">
+  <div class="card">
+    <h2>🎨 NFT Marketplace</h2>
+
+    <!-- Prices -->
+    <div class="info-box" style="margin-bottom:20px;">
+      <div class="info-row"><span class="label">NFT Price (PLAT)</span><span class="value" id="nft-price-plat">-</span></div>
+      <div class="info-row"><span class="label">NFT Price (TUSD)</span><span class="value" id="nft-price-tusd">-</span></div>
+      <div class="info-row"><span class="label">NFT Price (TBTC)</span><span class="value" id="nft-price-tbtc">-</span></div>
+      <div class="info-row"><span class="label">Available NFTs</span><span class="value" id="nft-available">-</span></div>
+    </div>
+    <button class="btn btn-secondary" style="margin-bottom:20px;" onclick="loadNFTPrices()">🔃 Refresh Prices</button>
+
+    <!-- Buy Section -->
+    <h3>🛒 Buy NFT</h3>
+    <select id="nft-payment-token">
+      <option value="plat">Pay with PLAT</option>
+      <option value="tusd">Pay with TUSD</option>
+      <option value="tbtc">Pay with TBTC</option>
+    </select>
+    <button class="btn btn-primary" onclick="buyNFT()">🎨 Buy NFT</button>
+    <div class="status" id="nft-buy-status"></div>
+
+    <hr class="divider"/>
+
+    <!-- NFT Gallery -->
+    <h3>🖼 NFT Gallery</h3>
+    <button class="btn btn-secondary" style="margin-bottom:16px;" onclick="loadNFTs()">🔃 Load NFTs</button>
+    <div class="nft-grid" id="nft-gallery">
+      <p style="color:#888; grid-column:1/-1;">Click "Load NFTs" to see the collection</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PAGE 4: PORTFOLIO                                     -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="page-portfolio" class="page">
+  <div class="card">
+    <h2>💼 My Portfolio</h2>
+    <button class="btn btn-secondary" style="margin-bottom:20px;" onclick="loadPortfolio()">🔃 Refresh Portfolio</button>
+
+    <h3>💰 Token Balances</h3>
+    <div class="info-box" style="margin-bottom:20px;">
+      <div class="info-row"><span class="label">PLAT (PlatformCoin)</span><span class="value" id="port-plat">-</span></div>
+      <div class="info-row"><span class="label">TUSD (TestUSD)</span><span class="value" id="port-tusd">-</span></div>
+      <div class="info-row"><span class="label">TBTC (TestBTC)</span><span class="value" id="port-tbtc">-</span></div>
+      <div class="info-row"><span class="label">Sepolia ETH</span><span class="value" id="port-eth">-</span></div>
+    </div>
+
+    <h3>🎨 My NFTs</h3>
+    <div class="nft-grid" id="portfolio-nfts">
+      <p style="color:#888; grid-column:1/-1;">Click "Refresh Portfolio" to load your NFTs</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  CONTRACT ADDRESSES
+// ═══════════════════════════════════════════════════════════
+const ADDRESSES = {
+  platformToken : "0xe26164298dB8792C0bE7E573fF217E04081CC8d4",
+  tokenA        : "0x866491702f89b27DB07b475e55755b05cC02178d",
+  tokenB        : "0x4723bF78591fFC6824fE96eb1742a7503424Ca5a",
+  faucet        : "0x2Ac496D592679dB3cEc6949698D85bB4C99c1b62",
+  dex           : "0x18DbEFBDd08f448Cbe936c259B29616D8FCaF2cE",
+  nftCollection : "0x25de0541B79aC5eB086C1034B8662cd6F8c5be26",
+  marketplace   : "0x964F71A81914C7df20354F943b8132E9EeB607bE"
+};
+
+// ═══════════════════════════════════════════════════════════
+//  ABIs (minimal)
+// ═══════════════════════════════════════════════════════════
+const ERC20_ABI = [
+  "function balanceOf(address) view returns (uint256)",
+  "function approve(address spender, uint256 amount) returns (bool)",
+  "function allowance(address owner, address spender) view returns (uint256)",
+  "function transfer(address to, uint256 amount) returns (bool)"
+];
+
+const FAUCET_ABI = [
+  "function claimTokens() external",
+  "function getTimeUntilNextClaim(address user) view returns (uint256)",
+  "function getTotalClaimed(address user) view returns (uint256)",
+  "function canClaim(address user) view returns (bool)"
+];
+
+const DEX_ABI = [
+  "function getReserves(uint8 poolId) view returns (uint256, uint256, string)",
+  "function getAmountOut0to1(uint8 poolId, uint256 amountIn) view returns (uint256)",
+  "function getAmountOut1to0(uint8 poolId, uint256 amountIn) view returns (uint256)",
+  "function getPrice(uint8 poolId) view returns (uint256)",
+  "function swapToken0ForToken1(uint8 poolId, uint256 amountIn) external",
+  "function swapToken1ForToken0(uint8 poolId, uint256 amountIn) external"
+];
+
+const MARKETPLACE_ABI = [
+  "function nftPriceInPLAT() view returns (uint256)",
+  "function calculatePriceInToken(address token) view returns (uint256)",
+  "function buyNFTWithPlatformToken() external returns (uint256)",
+  "function buyNFTWithToken(address paymentToken) external returns (uint256)",
+  "function availableNFTs() view returns (uint256)",
+  "function listAllNFTs() view returns (uint256[], address[], string[], uint8[], string[])",
+  "function getNFTsOfUser(address user) view returns (uint256[])"
+];
+
+const NFT_ABI = [
+  "function totalMinted() view returns (uint256)",
+  "function ownerOf(uint256 tokenId) view returns (address)",
+  "function getTraits(uint256 tokenId) view returns (string, uint8, string)",
+  "function tokensOfOwner(address owner) view returns (uint256[])"
+];
+
+// ═══════════════════════════════════════════════════════════
+//  GLOBALS
+// ═══════════════════════════════════════════════════════════
+let provider, signer, userAddress;
+let timerInterval;
+
+// ═══════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (userAddress) {
+    if (name === 'faucet')    loadFaucetInfo();
+    if (name === 'dex')       loadPools();
+    if (name === 'nft')       loadNFTPrices();
+    if (name === 'portfolio') loadPortfolio();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  WALLET
+// ═══════════════════════════════════════════════════════════
+async function connectWallet() {
+  if (!window.ethereum) { alert("MetaMask not found!"); return; }
+  try {
+    provider = new ethers.providers.Web3Provider(window.ethereum);
+    await provider.send("eth_requestAccounts", []);
+    signer = provider.getSigner();
+    userAddress = await signer.getAddress();
+    const short = userAddress.slice(0,6) + "..." + userAddress.slice(-4);
+    document.getElementById('walletArea').innerHTML =
+      `<div class="wallet-info">✅ ${short}</div>`;
+    loadFaucetInfo();
+  } catch(e) { alert("Connection failed: " + e.message); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════
+function fmt(wei, dec=18) {
+  try { return parseFloat(ethers.utils.formatUnits(wei, dec)).toFixed(4); }
+  catch { return "0"; }
+}
+function setStatus(id, msg, type) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'status ' + type;
+}
+function getContract(addr, abi) { return new ethers.Contract(addr, abi, signer || provider); }
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  FAUCET FUNCTIONS
+// ═══════════════════════════════════════════════════════════
+async function loadFaucetInfo() {
+  if (!userAddress) return;
+  try {
+    const plat   = getContract(ADDRESSES.platformToken, ERC20_ABI);
+    const faucet = getContract(ADDRESSES.faucet, FAUCET_ABI);
+
+    const [bal, totalClaimed, timeLeft, canClaimNow] = await Promise.all([
+      plat.balanceOf(userAddress),
+      faucet.getTotalClaimed(userAddress),
+      faucet.getTimeUntilNextClaim(userAddress),
+      faucet.canClaim(userAddress)
+    ]);
+
+    document.getElementById('faucet-balance').textContent       = fmt(bal) + " PLAT";
+    document.getElementById('faucet-total-claimed').textContent = fmt(totalClaimed) + " PLAT";
+
+    // Start countdown timer
+    clearInterval(timerInterval);
+    let secondsLeft = timeLeft.toNumber();
+
+    function updateTimer() {
+      if (secondsLeft <= 0) {
+        document.getElementById('faucet-timer').textContent      = "00:00:00";
+        document.getElementById('faucet-timer-label').textContent = "✅ Ready to claim!";
+        document.getElementById('claim-btn').disabled = false;
+        clearInterval(timerInterval);
+      } else {
+        const h = Math.floor(secondsLeft / 3600);
+        const m = Math.floor((secondsLeft % 3600) / 60);
+        const s = secondsLeft % 60;
+        document.getElementById('faucet-timer').textContent =
+          String(h).padStart(2,'0') + ":" + String(m).padStart(2,'0') + ":" + String(s).padStart(2,'0');
+        document.getElementById('faucet-timer-label').textContent = "⏳ Time until next claim";
+        document.getElementById('claim-btn').disabled = true;
+        secondsLeft--;
+      }
+    }
+    updateTimer();
+    timerInterval = setInterval(updateTimer, 1000);
+  } catch(e) { console.error("Faucet load error:", e); }
+}
+
+async function claimTokens() {
+  if (!userAddress) { alert("Connect wallet first!"); return; }
+  setStatus('faucet-status', '⏳ Claiming tokens...', 'loading');
+  try {
+    const faucet = getContract(ADDRESSES.faucet, FAUCET_ABI);
+    const tx = await faucet.claimTokens();
+    setStatus('faucet-status', '⏳ Transaction submitted, waiting...', 'loading');
+    await tx.wait();
+    setStatus('faucet-status', '✅ 100 PLAT claimed successfully!', 'success');
+    loadFaucetInfo();
+  } catch(e) {
+    const msg = e?.reason || e?.message || "Transaction failed";
+    setStatus('faucet-status', '❌ ' + msg, 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DEX FUNCTIONS
+// ═══════════════════════════════════════════════════════════
+async function loadPools() {
+  if (!userAddress) return;
+  try {
+    const dex = getContract(ADDRESSES.dex, DEX_ABI);
+    for (let i = 0; i < 3; i++) {
+      const [r0, r1] = await dex.getReserves(i);
+      const names = [["PLAT","TUSD"],["PLAT","TBTC"],["TUSD","TBTC"]];
+      document.getElementById(`pool${i}-r0`).textContent = names[i][0] + ": " + fmt(r0);
+      document.getElementById(`pool${i}-r1`).textContent = names[i][1] + ": " + fmt(r1);
+    }
+  } catch(e) { console.error("Pool load error:", e); }
+}
+
+function updateSwapLabels() { previewSwap(); }
+
+async function previewSwap() {
+  const val = document.getElementById('dex-pool').value;
+  const [poolId, dir] = val.split('-').map(Number);
+  const amtIn = document.getElementById('dex-amount-in').value;
+  const tokenNames = [["PLAT","TUSD"],["PLAT","TBTC"],["TUSD","TBTC"]];
+  const [t0, t1] = tokenNames[poolId];
+  const fromTok = dir === 0 ? t0 : t1;
+  const toTok   = dir === 0 ? t1 : t0;
+
+  document.getElementById('dex-pay-label').textContent     = (amtIn || "0") + " " + fromTok;
+  document.getElementById('dex-receive-label').textContent = "calculating...";
+
+  if (!amtIn || !userAddress) return;
+  try {
+    const dex = getContract(ADDRESSES.dex, DEX_ABI);
+    const amtWei = ethers.utils.parseUnits(amtIn, 18);
+    let out;
+    if (dir === 0) out = await dex.getAmountOut0to1(poolId, amtWei);
+    else           out = await dex.getAmountOut1to0(poolId, amtWei);
+    document.getElementById('dex-receive-label').textContent = fmt(out) + " " + toTok;
+
+    // Price
+    const price = await dex.getPrice(poolId);
+    document.getElementById('dex-price-label').textContent =
+      "1 " + t0 + " = " + fmt(price) + " " + t1;
+  } catch(e) {
+    document.getElementById('dex-receive-label').textContent = "Error";
+  }
+}
+
+async function doSwap() {
+  if (!userAddress) { alert("Connect wallet first!"); return; }
+  const val    = document.getElementById('dex-pool').value;
+  const [poolId, dir] = val.split('-').map(Number);
+  const amtIn  = document.getElementById('dex-amount-in').value;
+  if (!amtIn || parseFloat(amtIn) <= 0) { alert("Enter amount!"); return; }
+
+  const tokenAddrs = [
+    [ADDRESSES.platformToken, ADDRESSES.tokenA],
+    [ADDRESSES.platformToken, ADDRESSES.tokenB],
+    [ADDRESSES.tokenA,        ADDRESSES.tokenB]
+  ];
+  const tokenIn = dir === 0 ? tokenAddrs[poolId][0] : tokenAddrs[poolId][1];
+
+  setStatus('dex-status', '⏳ Approving token...', 'loading');
+  try {
+    const amtWei = ethers.utils.parseUnits(amtIn, 18);
+    const token  = getContract(tokenIn, ERC20_ABI);
+    const approveTx = await token.approve(ADDRESSES.dex, amtWei);
+    await approveTx.wait();
+
+    setStatus('dex-status', '⏳ Swapping...', 'loading');
+    const dex = getContract(ADDRESSES.dex, DEX_ABI);
+    let tx;
+    if (dir === 0) tx = await dex.swapToken0ForToken1(poolId, amtWei);
+    else           tx = await dex.swapToken1ForToken0(poolId, amtWei);
+    await tx.wait();
+
+    setStatus('dex-status', '✅ Swap successful!', 'success');
+    loadPools();
+    document.getElementById('dex-amount-in').value = '';
+  } catch(e) {
+    const msg = e?.reason || e?.message || "Swap failed";
+    setStatus('dex-status', '❌ ' + msg, 'error');
+  }
+}
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  NFT MARKETPLACE FUNCTIONS
+// ═══════════════════════════════════════════════════════════
+async function loadNFTPrices() {
+  if (!userAddress) return;
+  try {
+    const mp = getContract(ADDRESSES.marketplace, MARKETPLACE_ABI);
+    const [pricePLAT, available] = await Promise.all([
+      mp.nftPriceInPLAT(),
+      mp.availableNFTs()
+    ]);
+    document.getElementById('nft-price-plat').textContent = fmt(pricePLAT) + " PLAT";
+    document.getElementById('nft-available').textContent  = available.toString() + " / 20";
+
+    // Price in TUSD
+    try {
+      const priceTUSD = await mp.calculatePriceInToken(ADDRESSES.tokenA);
+      document.getElementById('nft-price-tusd').textContent = fmt(priceTUSD) + " TUSD";
+    } catch { document.getElementById('nft-price-tusd').textContent = "No liquidity"; }
+
+    // Price in TBTC
+    try {
+      const priceTBTC = await mp.calculatePriceInToken(ADDRESSES.tokenB);
+      document.getElementById('nft-price-tbtc').textContent = fmt(priceTBTC) + " TBTC";
+    } catch { document.getElementById('nft-price-tbtc').textContent = "No liquidity"; }
+
+  } catch(e) { console.error("NFT price load error:", e); }
+}
+
+async function buyNFT() {
+  if (!userAddress) { alert("Connect wallet first!"); return; }
+  const payWith = document.getElementById('nft-payment-token').value;
+  setStatus('nft-buy-status', '⏳ Preparing purchase...', 'loading');
+
+  try {
+    const mp = getContract(ADDRESSES.marketplace, MARKETPLACE_ABI);
+
+    if (payWith === 'plat') {
+      // Approve PLAT to marketplace
+      const price = await mp.nftPriceInPLAT();
+      const plat  = getContract(ADDRESSES.platformToken, ERC20_ABI);
+      setStatus('nft-buy-status', '⏳ Approving PLAT...', 'loading');
+      const appTx = await plat.approve(ADDRESSES.marketplace, price);
+      await appTx.wait();
+      setStatus('nft-buy-status', '⏳ Buying NFT...', 'loading');
+      const tx = await mp.buyNFTWithPlatformToken();
+      await tx.wait();
+
+    } else {
+      // Approve payment token to DEX (DEX pulls from user)
+      const tokenAddr = payWith === 'tusd' ? ADDRESSES.tokenA : ADDRESSES.tokenB;
+      const price     = await mp.calculatePriceInToken(tokenAddr);
+      const token     = getContract(tokenAddr, ERC20_ABI);
+      setStatus('nft-buy-status', `⏳ Approving ${payWith.toUpperCase()}...`, 'loading');
+      // Approve DEX (marketplace calls DEX which pulls from user)
+      const appTx = await token.approve(ADDRESSES.dex, price);
+      await appTx.wait();
+      setStatus('nft-buy-status', '⏳ Buying NFT...', 'loading');
+      const tx = await mp.buyNFTWithToken(tokenAddr);
+      await tx.wait();
+    }
+
+    setStatus('nft-buy-status', '✅ NFT purchased successfully! Check Portfolio.', 'success');
+    loadNFTPrices();
+    loadNFTs();
+  } catch(e) {
+    const msg = e?.reason || e?.message || "Purchase failed";
+    setStatus('nft-buy-status', '❌ ' + msg, 'error');
+  }
+}
+
+async function loadNFTs() {
+  const gallery = document.getElementById('nft-gallery');
+  gallery.innerHTML = '<p style="color:#888;">Loading NFTs...</p>';
+  try {
+    const mp = getContract(ADDRESSES.marketplace, MARKETPLACE_ABI);
+    const [tokenIds, owners, rarities, powers, elements] = await mp.listAllNFTs();
+
+    if (tokenIds.length === 0) {
+      gallery.innerHTML = '<p style="color:#888; grid-column:1/-1;">No NFTs minted yet.</p>';
+      return;
+    }
+
+    const emojis = { Fire:'🔥', Water:'💧', Earth:'🌍', Air:'💨' };
+    const IPFS_GATEWAY = "https://ipfs.io/ipfs/";
+    const METADATA_CID = "bafybeibja7c4uy3yauxydrcgfqz2lrtypoubvjtriguw5l6ehyvltmv6ba";
+
+    gallery.innerHTML = tokenIds.map((id, i) => {
+      const rarity  = rarities[i];
+      const element = elements[i];
+      const power   = powers[i];
+      const owner   = owners[i];
+      const short   = owner.slice(0,6) + "..." + owner.slice(-4);
+      const rarityClass = 'badge-' + rarity.toLowerCase();
+      const elemClass   = 'badge-' + element.toLowerCase();
+      const imgUrl  = `${IPFS_GATEWAY}${METADATA_CID}/${id}.json`;
+      return `
+        <div class="nft-card">
+          <div class="nft-img" id="nft-img-${id}">⏳</div>
+          <div class="nft-name">EcosystemNFT #${id}</div>
+          <div style="margin:6px 0;">
+            <span class="badge ${rarityClass}">${rarity}</span>
+            <span class="badge ${elemClass}">${element}</span>
+          </div>
+          <div class="nft-trait">⚡ Power: ${power}</div>
+          <div class="nft-trait" style="margin-top:4px;">👤 ${short}</div>
+        </div>`;
+    }).join('');
+
+    // Load images from IPFS metadata
+    tokenIds.forEach(async (id) => {
+      try {
+        const res  = await fetch(`${IPFS_GATEWAY}${METADATA_CID}/${id}.json`);
+        const meta = await res.json();
+        const imgCID = meta.image.replace("ipfs://", "");
+        const imgEl  = document.getElementById(`nft-img-${id}`);
+        if (imgEl) {
+          imgEl.innerHTML = `<img src="${IPFS_GATEWAY}${imgCID}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;" onerror="this.parentElement.innerHTML='🎨'"/>`;
+        }
+      } catch { 
+        const imgEl = document.getElementById(`nft-img-${id}`);
+        if (imgEl) imgEl.innerHTML = '🎨';
+      }
+    });
+  } catch(e) {
+    gallery.innerHTML = '<p style="color:#ef4444; grid-column:1/-1;">Error loading NFTs: ' + e.message + '</p>';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PORTFOLIO FUNCTIONS
+// ═══════════════════════════════════════════════════════════
+async function loadPortfolio() {
+  if (!userAddress) { alert("Connect wallet first!"); return; }
+  try {
+    const plat  = getContract(ADDRESSES.platformToken, ERC20_ABI);
+    const tknA  = getContract(ADDRESSES.tokenA, ERC20_ABI);
+    const tknB  = getContract(ADDRESSES.tokenB, ERC20_ABI);
+
+    const [platBal, tusdBal, tbtcBal, ethBal] = await Promise.all([
+      plat.balanceOf(userAddress),
+      tknA.balanceOf(userAddress),
+      tknB.balanceOf(userAddress),
+      provider.getBalance(userAddress)
+    ]);
+
+    document.getElementById('port-plat').textContent = fmt(platBal) + " PLAT";
+    document.getElementById('port-tusd').textContent = fmt(tusdBal) + " TUSD";
+    document.getElementById('port-tbtc').textContent = fmt(tbtcBal) + " TBTC";
+    document.getElementById('port-eth').textContent  = fmt(ethBal)  + " ETH";
+
+    // Load user NFTs
+    const mp = getContract(ADDRESSES.marketplace, MARKETPLACE_ABI);
+    const nftContract = getContract(ADDRESSES.nftCollection, NFT_ABI);
+    const myTokenIds = await mp.getNFTsOfUser(userAddress);
+    const portNFTs = document.getElementById('portfolio-nfts');
+
+    if (myTokenIds.length === 0) {
+      portNFTs.innerHTML = '<p style="color:#888; grid-column:1/-1;">You don\'t own any NFTs yet.</p>';
+      return;
+    }
+
+    const emojis = { Fire:'🔥', Water:'💧', Earth:'🌍', Air:'💨' };
+    const IPFS_GATEWAY = "https://ipfs.io/ipfs/";
+    const METADATA_CID = "bafybeibja7c4uy3yauxydrcgfqz2lrtypoubvjtriguw5l6ehyvltmv6ba";
+    const cards = await Promise.all(myTokenIds.map(async (id) => {
+      const [rarity, power, element] = await nftContract.getTraits(id);
+      const rarityClass = 'badge-' + rarity.toLowerCase();
+      const elemClass   = 'badge-' + element.toLowerCase();
+      return `
+        <div class="nft-card">
+          <div class="nft-img" id="port-img-${id}">⏳</div>
+          <div class="nft-name">EcosystemNFT #${id}</div>
+          <div style="margin:6px 0;">
+            <span class="badge ${rarityClass}">${rarity}</span>
+            <span class="badge ${elemClass}">${element}</span>
+          </div>
+          <div class="nft-trait">⚡ Power: ${power}</div>
+          <div class="nft-trait" style="color:#06b6d4; margin-top:4px;">✅ Owned by you</div>
+        </div>`;
+    }));
+    portNFTs.innerHTML = cards.join('');
+
+    // Load images
+    myTokenIds.forEach(async (id) => {
+      try {
+        const res  = await fetch(`${IPFS_GATEWAY}${METADATA_CID}/${id}.json`);
+        const meta = await res.json();
+        const imgCID = meta.image.replace("ipfs://", "");
+        const imgEl  = document.getElementById(`port-img-${id}`);
+        if (imgEl) {
+          imgEl.innerHTML = `<img src="${IPFS_GATEWAY}${imgCID}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;" onerror="this.parentElement.innerHTML='🎨'"/>`;
+        }
+      } catch {
+        const imgEl = document.getElementById(`port-img-${id}`);
+        if (imgEl) imgEl.innerHTML = '🎨';
+      }
+    });
+  } catch(e) { console.error("Portfolio load error:", e); }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AUTO CONNECT on page load
+// ═══════════════════════════════════════════════════════════
+window.addEventListener('load', async () => {
+  if (window.ethereum) {
+    const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+    if (accounts.length > 0) connectWallet();
+  }
+});
+</script>
+</body>
+</html>
